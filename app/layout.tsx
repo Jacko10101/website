@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
-import "./folio.css";
-import "./atmosphere.css";
+import "./instruments.css";
 import "./design-system.css";
+import "./folio.css";
 import "./landing.css";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
@@ -13,9 +13,8 @@ import { ViewTransitions } from "@/components/view-transition";
 import { roles, education, knowsAbout } from "@/lib/experience";
 import { profile } from "@/lib/profile";
 
-// One description for the document, OpenGraph and Twitter cards, so the
-// availability line cannot drift between them.
-const description = `Jack Devlin, platform engineer in Northern Ireland. Kubernetes, delivery pipelines, developer tools, and AI infrastructure. ${profile.availability.sentence} Irish and British citizen, no sponsorship needed.`;
+// One description for the document, OpenGraph and Twitter cards.
+const description = `Jack Devlin, ${profile.availability.short.replace("Platform Engineer", "platform engineer")} in Northern Ireland. I build and run delivery pipelines, release visibility, engineering automation and AI services on Kubernetes.`;
 
 const inter = Inter({
   subsets: ["latin"],
@@ -26,6 +25,13 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
+  display: "swap",
+});
+
+// Headings. A grotesque with a bit of character; body text stays Inter.
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-bricolage",
   display: "swap",
 });
 
@@ -49,6 +55,7 @@ export const metadata: Metadata = {
     "GitOps",
     "Observability",
     "Heimdall",
+    "Nightshift",
     "Clarity",
     "Jack Devlin",
   ],
@@ -132,29 +139,6 @@ export default function RootLayout({
           "@id": "https://www.devlinops.com/#person",
         },
       },
-      {
-        "@type": "ProfessionalService",
-        "@id": "https://www.devlinops.com/#service",
-        "name": "Devlinops Ltd",
-        "url": "https://www.devlinops.com",
-        "description":
-          "Devlinops Ltd is the limited company Jack Devlin contracts through. Platform engineering: Kubernetes, GitOps, CI/CD, observability and LLM gateways.",
-        "provider": {
-          "@id": "https://www.devlinops.com/#person",
-        },
-        "areaServed": {
-          "@type": "Place",
-          "name": "Remote · worldwide",
-        },
-        "availableLanguage": "en",
-        "serviceType": [
-          "Platform Engineering",
-          "AI Infrastructure",
-          "Site Reliability Engineering",
-          "GitOps & CI/CD",
-          "Observability",
-        ],
-      },
     ],
   };
 
@@ -172,7 +156,7 @@ export default function RootLayout({
           strategy="afterInteractive"
         />
       </head>
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} ${bricolage.variable} font-sans`}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-primary-foreground focus:font-semibold"

@@ -20,6 +20,7 @@ const NOT_FOUND = "/this-route-does-not-exist";
 const WIDTHS = [
   { width: 320, height: 740 },
   { width: 390, height: 844 },
+  { width: 767, height: 1024 },
   { width: 768, height: 1024 },
   { width: 1024, height: 768 },
   { width: 1440, height: 900 },
@@ -152,6 +153,17 @@ async function main() {
         const v = (await send("Runtime.evaluate", { expression: MEASURE, returnByValue: true }, sessionId)).result.value;
         const wantStatus = route === NOT_FOUND ? 404 : 200;
         const problems = [];
+        const structure = (await send("Runtime.evaluate", { expression: `({
+          headings: document.querySelectorAll('h1').length,
+          brokenAnchors: Array.from(document.querySelectorAll('a[href]')).filter(a => {
+            const u = new URL(a.href); return u.origin === location.origin && u.pathname === location.pathname && u.hash && !document.getElementById(decodeURIComponent(u.hash.slice(1)));
+          }).map(a => a.getAttribute('href')),
+          desktopNav: getComputedStyle(document.querySelector('.desktop-navigation')).display !== 'none',
+          mobileNav: getComputedStyle(document.querySelector('.mobile-menu-toggle')).display !== 'none'
+        })`, returnByValue: true }, sessionId)).result.value;
+        if (structure.headings !== 1) problems.push(`expected one h1, found ${structure.headings}`);
+        if (structure.brokenAnchors.length) problems.push(`missing anchor targets: ${structure.brokenAnchors.join(', ')}`);
+        if (structure.desktopNav !== (width >= 768) || structure.mobileNav !== (width < 768)) problems.push('navigation breakpoint mismatch');
         const palette = (await send("Runtime.evaluate", { expression: "({ paper: getComputedStyle(document.body).backgroundColor, nav: getComputedStyle(document.querySelector('.site-navigation')).backgroundColor, text: getComputedStyle(document.querySelector('h1')).color })", returnByValue: true }, sessionId)).result.value;
         if (palette.paper !== "rgb(245, 243, 235)" || !palette.nav.includes("245, 243, 235") || palette.text !== "rgb(38, 53, 43)") problems.push(`inconsistent page theme: ${JSON.stringify(palette)}`);
         if (v.sw > v.cw) {
@@ -183,6 +195,10 @@ async function main() {
             await assert("!document.querySelector('#mobile-menu').hidden", "keyboard could not open mobile navigation");
             await press("Escape", "Escape", 27);
             await assert("document.querySelector('#mobile-menu').hidden && document.activeElement.matches('.mobile-menu-toggle')", "Escape did not close the menu and restore focus");
+            await press(" ", "Space", 32);
+            await evaluate("document.querySelector('#mobile-menu a[href=\"/about\"]').click()");
+            for (let attempt = 0; attempt < 40 && !await evaluate("location.pathname === '/about'"); attempt++) await sleep(100);
+            await assert("location.pathname === '/about' && document.querySelector('#mobile-menu').hidden", "mobile navigation did not reach About and close");
           } catch (error) {
             problems.push(`interaction: ${error.message}`);
           }

@@ -11,29 +11,31 @@ export interface Testimonial {
 }
 
 export const profile = {
+  /**
+   * How the site talks about availability. Neutral while Jack is a permanent
+   * employee: it says where he works and how to reach him, nothing about
+   * roles, start dates, relocation or sponsorship. To switch the job-search
+   * signals back on, set `seeking` to true and fill the strings below; the
+   * contact page, footer, terminal and metadata all read from here.
+   */
+  seeking: false,
   availability: {
-    /** Short badge text — footer photo caption, ticker, OG images. */
-    from: "Open to a conversation",
-    /** One-liner used in the footer, ticker and CTA. */
-    short: "Currently at Loweconex · start dates by agreement",
-    /** Fuller status line used in the hero. */
-    status: "Currently at Loweconex · start dates by agreement",
-    /** Sentence form, for prose and meta descriptions. */
+    /** One-liner used in the terminal and social cards. */
+    short: "Platform Engineer at Loweconex",
+    /** The line on the contact page. */
+    status: "Platform Engineer at Loweconex",
+    /** Sentence form, for the contact strip and meta descriptions. */
     sentence:
-      "Open to conversations about platform engineering. Remote-first and open to relocating.",
+      "Questions about the work here, or about platform engineering, are welcome.",
   },
 
-  // What I'm actually looking for, stated so a recruiter doesn't have to
-  // infer it. Rendered as the hero's status block and reused wherever the
-  // question comes up.
+  /** Rendered on the contact page only when `seeking` is true. */
   lookingFor: {
     roles:
       "Platform engineering · developer experience · observability · AI infrastructure",
-    locations: "Remote-first · open to relocating",
-    /** The differentiator: no sponsorship question anywhere I'm applying. */
-    workRightsShort: "UK · Ireland · EU — no sponsorship needed",
+    locations: "Northern Ireland",
     workRights:
-      "Irish and British citizen, with the right to work in Ireland, the UK and the EU. No sponsorship needed.",
+      "Irish and British citizen, with the right to work in Ireland, the UK and the EU.",
   },
 
   /**
@@ -52,9 +54,4 @@ export const profile = {
   // e.g. { quote: "…", attribution: "Engineering Manager, a UK IoT company" }
   testimonial: null as Testimonial | null,
 
-  // Right-to-work position, rendered on /contact. Worth stating plainly: it
-  // removes the sponsorship question that filters most UK applicants out of
-  // EU roles before anyone reads the CV.
-  visaNote:
-    "Irish and British citizen. Full right to live and work anywhere in the EU as well as the UK, no sponsorship required." as string | null,
 };

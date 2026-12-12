@@ -89,7 +89,7 @@ async function main() {
 
     const source = readFileSync('components/oncall-game.tsx','utf8');
     const answers = Object.fromEntries([...source.matchAll(/alert: "([^"]+)"[\s\S]*?fixes:\s*\[\s*\{\s*label:\s*"([^"]+)"/g)].map(m=>[m[1],m[2]]));
-    for (const width of [320,390,1440]) {
+    for (const width of (process.env.CHECK_WIDTHS ? process.env.CHECK_WIDTHS.split(',').map(Number) : [320,390,1440])) {
       const height = width < 800 ? 844 : 1000;
       const {targetId} = await send('Target.createTarget',{url:'about:blank'});
       const {sessionId} = await send('Target.attachToTarget',{targetId,flatten:true});
@@ -113,7 +113,7 @@ async function main() {
       await shot('terminal');
       await assert("document.activeElement.id==='workbench-input' && document.querySelector('main').closest('[inert]')!==null",'terminal focus and inert');
       await command('inspect heimdall');
-      await assert("document.querySelector('.workbench-output').textContent.includes('25')",'real project evidence');
+      await assert("document.querySelector('.workbench-output').textContent.includes('30')",'real project evidence');
       await command('inspect ml-scheduler');
       await assert("document.querySelector('.workbench-output').textContent.includes('199')",'research in terminal');
       await evaluate("document.querySelector('[aria-label=\"Close terminal\"]').focus()");await press('Tab','Tab',9,8);
@@ -214,6 +214,7 @@ async function main() {
       await go('/projects/heimdall');
       await evaluate("document.querySelector('.heimdall-instrument button').click()");
       await evaluate("document.querySelector('.heimdall-instrument button[aria-label]').click()");
+      await assert("Array.from(document.querySelectorAll('.heimdall-instrument button[aria-label]')).every(b => Number(getComputedStyle(b).opacity) === 1)", 'ticket selection keeps every matrix cell readable');
       await assert("document.querySelector('.heimdall-instrument').textContent.includes('commit') || document.querySelector('.heimdall-instrument').textContent.includes('revision')",'Heimdall cell details');
       await evaluate("document.querySelector('.heimdall-instrument').scrollIntoView({block:'center'})");await shot('heimdall');
       await go('/projects/ml-scheduler');
@@ -236,12 +237,22 @@ async function main() {
       await assert("!document.querySelector('.ambient-field') && !document.querySelector('.motion-toggle')", 'clean shared page background');
       await go('/');
       await shot('home');
-      for (const [index, layer, href] of [[0, 'infrastructure', '/projects/observability'], [2, 'intelligence', '/projects/clarity'], [1, 'delivery', '/projects/heimdall']]) {
-        await evaluate(`document.querySelectorAll('.sculpture-controls button')[${index}].focus()`);await press(' ','Space',32);
-        await assert(`document.querySelector('.platform-sculpture').dataset.active==='${layer}' && document.querySelectorAll('.sculpture-controls button')[${index}].getAttribute('aria-pressed')==='true' && document.querySelector('.sculpture-detail a').getAttribute('href')==='${href}'`, 'platform layer selection updates evidence link');
+      await evaluate("document.querySelectorAll('.tour-controls button')[1].focus()");await press(' ','Space',32);
+      await assert("document.querySelector('.tour-note-number').textContent.trim().startsWith('02') && document.querySelector('.product-tour').querySelectorAll('.tour-controls [aria-pressed=true]').length===1", 'product view changes with keyboard');
+      await evaluate("document.querySelector('.product-image-open').focus()");await press(' ','Space',32);
+      await assert("document.querySelector('.image-dialog').open && document.activeElement.closest('dialog')!==null", 'image enlargement and focus');
+      await clickText('.image-dialog[open] button', 'Full size');
+      await assert("document.querySelector('.image-dialog[open] [data-zoomed=true]')!==null", 'full size image inspection');
+      await press('Escape','Escape',27);
+      await assert("!document.querySelector('.image-dialog[open]') && document.activeElement.matches('.product-image-open')", 'image Escape restores focus');
+      await assert("document.querySelector('.landing-page a[href=\"/lab#scheduler\"]')!==null && !document.querySelector('.pod-canvas')", 'scheduler entry point');
+      await go('/projects/nightshift');
+      await assert("document.querySelectorAll('.fix-flow li').length===8 && document.querySelectorAll('.fix-flow li[data-who=person]').length===1", 'Nightshift fix flow marks the one human step');
+      for (const [index, text] of [[1, 'nothing worth stealing'], [2, 'clean checkout'], [3, 'a person decides'], [0, 'trusted person']]) {
+        await evaluate(`document.querySelectorAll('.walkthrough-stages button')[${index}].focus()`);await press(' ','Space',32);
+        await assert(`document.querySelector('.walkthrough-detail').textContent.includes('${text}')`, 'Nightshift stage explains what it holds');
       }
-      await assert("document.querySelectorAll('.sculpture-controls [aria-pressed=true]').length===1", 'one selected platform layer');
-      await assert("document.querySelector('.landing-page a[href=\"/lab#scheduler\"]')!==null && !document.querySelector('.pod-canvas')", 'scheduler has moved into experiments');
+      await go('/');
       // Live instrument descriptions are excluded from the chaos comparison.
       const MAIN_TEXT="(() => { const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('[aria-live], .pod-readout').forEach((e) => e.remove()); return m.textContent; })()";
       const original=await evaluate(MAIN_TEXT);
@@ -252,10 +263,20 @@ async function main() {
       await evaluate("window.dispatchEvent(new Event('devlinops:chaos'))");await sleep(150);
       if(original!==await evaluate(MAIN_TEXT))throw Error('reduced-motion chaos mutates page');
       await press('Escape','Escape',27);
+      await go('/lab');
+      await evaluate("document.querySelector('#platform').open=true");
+      for (const [index, layer, href] of [[0, 'infrastructure', '/projects/observability'], [2, 'intelligence', '/projects/clarity'], [1, 'delivery', '/projects/heimdall']]) {
+        await evaluate(`document.querySelectorAll('.sculpture-controls button')[${index}].focus()`);await press(' ','Space',32);
+        await assert(`document.querySelector('.platform-sculpture').dataset.active==='${layer}' && document.querySelectorAll('.sculpture-controls button')[${index}].getAttribute('aria-pressed')==='true' && document.querySelector('.sculpture-detail a').getAttribute('href')==='${href}'`, 'archived platform layer links');
+      }
       await assert("getComputedStyle(document.querySelector('.sculpture-layer')).transitionDuration==='0s'", 'reduced motion platform is static');
+      await go('/projects/heimdall');
+      await evaluate("document.querySelector('.heimdall-instrument button[aria-label]').click()");
+      await wait("!!document.querySelector('.heimdall-instrument .mt-4.rounded-lg')");
+      await assert("getComputedStyle(document.querySelector('.heimdall-instrument .mt-4.rounded-lg')).transform === 'none'", 'reduced motion disables detail translation');
       await assert("document.documentElement.scrollWidth<=document.documentElement.clientWidth",'no page overflow');
       if(errors.length)throw Error(errors.join('\n'));
-      listeners.delete(listener);await send('Target.closeTarget',{targetId});console.log(`PASS ${width}px: terminal, handoff, five incidents, shared theme, handover, breach/restart, connections, deferred SQL, request recorder, scheduler, guard, grounding, schema, gateway, Heimdall, platform layers, chaos, reduced motion`);
+      listeners.delete(listener);await send('Target.closeTarget',{targetId});console.log(`PASS ${width}px: terminal, handoff, five incidents, shared theme, handover, breach/restart, connections, deferred SQL, request recorder, scheduler, guard, grounding, schema, gateway, Heimdall, image zoom, product views, workflow stages, platform layers, chaos, reduced motion`);
     }
   } finally {
     ws?.close();

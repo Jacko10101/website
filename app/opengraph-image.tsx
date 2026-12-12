@@ -15,6 +15,6 @@ export default function Image() {
     theme: "folio",
     eyebrow: "PLATFORM ENGINEER",
     title: "Jack Devlin.",
-    subtitle: "I make the moving parts work together. Platforms, developer tools and AI services.",
+    subtitle: "I build and run delivery pipelines, production visibility and AI services.",
   });
 }

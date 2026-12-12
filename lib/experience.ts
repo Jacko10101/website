@@ -36,7 +36,7 @@ export const roles: Role[] = [
     endDate: null,
     dates: "Aug 2023 – present",
     summary:
-      "I build and run shared delivery pipelines, Kubernetes infrastructure, monitoring and developer tools for the software team. More recently, I’ve developed AI services for customers and engineering agents, alongside production support.",
+      "I build and run shared delivery pipelines, Kubernetes infrastructure, monitoring and developer tools for the software team. More recently that includes an AI service for customers and automation that keeps our repositories patched and current, alongside production support.",
     evidence: [
       { label: "Nightshift", href: "/projects/nightshift" },
       { label: "Clarity", href: "/projects/clarity" },
@@ -165,10 +165,3 @@ export const knowsAbout = [
   "Observability",
   ...stackTiers.flatMap((tier) => tier.items),
 ];
-
-/** The company Jack contracts through. Named so the site doesn't read as an agency. */
-export const tradingAs = {
-  name: "Devlinops Ltd",
-  note: "my own limited company — devlinops.com is a portfolio, not an agency",
-  since: "September 2025",
-};

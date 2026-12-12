@@ -11,6 +11,6 @@ export default function Image() {
     eyebrow: "ABOUT",
     title: "A little context.",
     subtitle:
-      `Platform engineer. How I work, the systems I've built, and what I'm looking for. ${profile.availability.short}.`,
+      `${profile.availability.short}. Where I've worked, what I studied and the tools I work with.`,
   });
 }

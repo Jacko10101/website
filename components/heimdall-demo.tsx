@@ -27,7 +27,7 @@ type Cell = {
 type Service = { name: string; cells: Record<Env, Cell> };
 
 /** how Heimdall attributed a change to an environment */
-type Provenance = "via commit message" | "via pull request" | "via cross-env match";
+type Provenance = "running build contains it";
 
 type Reach = { env: Env; via: Provenance };
 
@@ -122,9 +122,9 @@ const TICKETS: Ticket[] = [
     title: "Idempotency keys on the payments endpoint",
     service: "payments-api",
     reached: [
-      { env: "dev", via: "via commit message" },
-      { env: "qa", via: "via pull request" },
-      { env: "preprod", via: "via cross-env match" },
+      { env: "dev", via: "running build contains it" },
+      { env: "qa", via: "running build contains it" },
+      { env: "preprod", via: "running build contains it" },
     ],
     blocked: { env: "prod", reason: "Awaiting Thursday release window. Green everywhere else." },
   },
@@ -133,17 +133,17 @@ const TICKETS: Ticket[] = [
     title: "Fix checkout double-submit race",
     service: "checkout-web",
     reached: [
-      { env: "dev", via: "via commit message" },
-      { env: "qa", via: "via pull request" },
-      { env: "preprod", via: "via cross-env match" },
-      { env: "prod", via: "via cross-env match" },
+      { env: "dev", via: "running build contains it" },
+      { env: "qa", via: "running build contains it" },
+      { env: "preprod", via: "running build contains it" },
+      { env: "prod", via: "running build contains it" },
     ],
   },
   {
     id: "PLAT-2055",
     title: "New search ranking model",
     service: "search-api",
-    reached: [{ env: "dev", via: "via commit message" }],
+    reached: [{ env: "dev", via: "running build contains it" }],
     blocked: { env: "qa", reason: "Just merged. Pods still starting in dev, not yet promoted." },
   },
   {
@@ -151,20 +151,20 @@ const TICKETS: Ticket[] = [
     title: "Ledger end-of-day reconciliation",
     service: "ledger-worker",
     reached: [
-      { env: "dev", via: "via commit message" },
-      { env: "qa", via: "via pull request" },
+      { env: "dev", via: "running build contains it" },
+      { env: "qa", via: "running build contains it" },
     ],
-    blocked: { env: "preprod", reason: "Crashlooping in qa (1/2 pods). The promotion gate is holding it back." },
+    blocked: { env: "preprod", reason: "Crash-looping in QA (1/2 pods). Not ready to promote." },
   },
   {
     id: "OPS-417",
     title: "Rotate gateway TLS certificates",
     service: "gateway",
     reached: [
-      { env: "dev", via: "via commit message" },
-      { env: "qa", via: "via pull request" },
-      { env: "preprod", via: "via cross-env match" },
-      { env: "prod", via: "via cross-env match" },
+      { env: "dev", via: "running build contains it" },
+      { env: "qa", via: "running build contains it" },
+      { env: "preprod", via: "running build contains it" },
+      { env: "prod", via: "running build contains it" },
     ],
   },
 ];
@@ -177,7 +177,7 @@ const STATUS_META: Record<
 > = {
   synced: { dot: "bg-primary", text: "text-primary", ring: "ring-primary/40", label: "Synced · on latest" },
   progressing: { dot: "bg-warn", text: "text-warn", ring: "ring-warn/40", label: "Progressing · syncing" },
-  drift: { dot: "bg-warn", text: "text-warn", ring: "ring-warn/40", label: "Drifted · behind latest" },
+  drift: { dot: "bg-warn", text: "text-warn", ring: "ring-warn/40", label: "Drift · running build differs from GitOps" },
   degraded: { dot: "bg-error", text: "text-error", ring: "ring-error/40", label: "Degraded · pods unhealthy" },
   nodata: { dot: "bg-muted-foreground/60", text: "text-muted-foreground", ring: "ring-muted-foreground/30", label: "No data · cluster metrics unreachable" },
 };
@@ -210,7 +210,6 @@ export function HeimdallDemo() {
     if (!ticket) return true;
     return ticket.service === service && ticket.reached.some((r) => r.env === env);
   };
-  const isDimmed = (service: string, env: Env) => ticket !== null && !isHighlighted(service, env);
 
   const detail = selectedCell
     ? SERVICES.find((s) => s.name === selectedCell.service)?.cells[selectedCell.env] ?? null
@@ -235,7 +234,7 @@ export function HeimdallDemo() {
             interactive demo
           </span>
           <span>
-            A faithful rebuild with mock data. The real Heimdall reads live from Bitbucket, ArgoCD, Kubernetes and JIRA.
+            A simplified rebuild with sample data. The real Heimdall reads Git history, Jira, Bitbucket and cluster metrics on a schedule.
           </span>
         </div>
 
@@ -372,7 +371,6 @@ export function HeimdallDemo() {
                   {ENVS.map((env) => {
                     const cell = service.cells[env];
                     const meta = STATUS_META[cell.status];
-                    const dimmed = isDimmed(service.name, env);
                     const highlight = ticket !== null && isHighlighted(service.name, env);
                     const isSelected =
                       selectedCell?.service === service.name && selectedCell?.env === env;
@@ -397,7 +395,7 @@ export function HeimdallDemo() {
                             : highlight
                               ? "border-warn/50 bg-warn/5"
                               : "border-border bg-black/40 hover:border-muted-foreground/40"
-                        } ${dimmed ? "opacity-30" : "opacity-100"} focus-visible:opacity-100`}
+                        }`}
                       >
                         <div className="flex items-center gap-1.5">
                           <span

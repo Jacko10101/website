@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const navItems = [
   { name: "Work", href: "/projects" },
   { name: "About", href: "/about" },
-  { name: "Experiments", href: "/lab" },
+  { name: "Lab", href: "/lab" },
   { name: "Contact", href: "/contact" },
 ];
 
@@ -38,11 +38,10 @@ export function Navigation() {
   return (
     <nav className="site-navigation folio-surface" aria-label="Main navigation">
       <div className="container nav-inner">
-        <Link href="/" className="nav-monogram" aria-label="Jack Devlin home" onClick={() => setMobileMenuOpen(false)}>jd<span>.</span></Link>
-        <span className="nav-wordmark">Jack Devlin</span>
+        <Link href="/" className="nav-brand" aria-label="Jack Devlin home" onClick={() => setMobileMenuOpen(false)}><span className="nav-monogram" aria-hidden>jd</span><span className="nav-wordmark">Jack Devlin<span>Platform engineer</span></span></Link>
         <div className="desktop-navigation">
           {navItems.map((item) => <Link key={item.href} href={item.href} aria-current={active(item.href) ? "page" : undefined}>{item.name}</Link>)}
-          <button type="button" onClick={openTerminal} className="terminal-key" aria-label="Open the terminal" title="Open terminal (/) ">/</button>
+          <a href="/cv.pdf" download="jack-devlin-cv.pdf" className="nav-cv">CV <span aria-hidden>↓</span></a>
         </div>
         <button ref={toggle} type="button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="mobile-menu-toggle" aria-expanded={mobileMenuOpen} aria-controls="mobile-menu">{mobileMenuOpen ? "Close −" : "Menu +"}</button>
       </div>

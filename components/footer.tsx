@@ -8,9 +8,9 @@ export function Footer() {
     <footer className="site-footer folio-surface">
       <div className="container">
         <div className="footer-main">
-          <Link href="/" className="footer-signature">Jack Devlin<span>.</span></Link>
+          <Link href="/" className="footer-signature">Jack Devlin</Link>
           <p>Platform engineer.<br />Based in Northern Ireland.</p>
-          <div className="footer-links"><Link href="/about">About</Link><a href="https://github.com/Jacko10101" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="/cv.pdf" download="jack-devlin-cv.pdf">CV ↓</a><Link href="/contact">Contact</Link></div>
+          <div className="footer-links"><Link href="/about">About</Link><a href="https://github.com/Jacko10101" target="_blank" rel="noopener noreferrer">GitHub</a><a href="/cv.pdf" download="jack-devlin-cv.pdf">CV</a><Link href="/contact">Contact</Link></div>
         </div>
         <div className="footer-colophon">
           <span>© {new Date().getFullYear()} Jack Devlin</span>

@@ -21,30 +21,38 @@ export interface CaseStory {
 export const caseStories: Record<string, CaseStory> = {
   nightshift: {
     id: 'nightshift', category: 'Engineering automation', title: 'Nightshift',
-    headline: 'Engineering agents for tickets, reviews and incidents.',
-    intro: 'Nightshift is the service I built for engineering agents at Loweconex. It picks up tagged Jira tickets and handles pull-request reviews, security automation and incident response, with each workflow running under its own access and budget.',
+    headline: 'The upkeep nobody owns, done on a schedule. A person merges every change.',
+    intro: 'Nightshift is a set of scheduled jobs I built at Loweconex for the engineering upkeep that piles up when nobody owns it. It keeps about 25 service repositories on the current shared pipeline, turns security scan findings into one ticket and one fix pull request per fix, and follows each ticket until the fix is running in production. It never merges anything.',
     role: 'Designed, built and run the service', context: 'Loweconex', status: 'Running',
-    stack: ['Python', 'Kubernetes', 'Jira', 'Bitbucket', 'LiteLLM'],
-    takeaway: 'A shared service for tagged Jira tickets, PR reviews, security automation and incident response. The delivery pilot produced a draft that passed independent Maven tests and CI.',
+    stack: ['Python', 'Kubernetes', 'Argo CD', 'Claude Code', 'LiteLLM', 'Jira', 'Bitbucket', 'Amazon S3', 'Prometheus'],
+    takeaway: 'Nine capabilities on eight schedules, running unattended since October 2026. Most of it is plain, tested code. A model works in three bounded places, and a person reviews and merges every change.',
     sections: [
-      { id: 'problem', title: 'Working with the tools we already use', paragraphs: [
-        'I wanted a common way to run agents against our engineering tools. A Jira tag marks a ticket for Nightshift to pick up. Other workflows handle pull-request reviews, security work and incident response.',
-        'For ticket delivery, the output fits our existing review process: a draft pull request, test results and a record of the run. That gives an engineer a change to assess in Bitbucket, linked back to the work in Jira.'
+      { id: 'problem', title: 'Work that belongs to nobody', paragraphs: [
+        'Every service pins a version of our shared pipeline. A pipeline release means the same one-line pull request in about 25 repositories, and somebody has to open each one. Security scanners report per vulnerability, so one library upgrade arrives as a pile of tickets. On our three pilot repositories, 30 scanner tickets turned out to be 8 fixes.',
+        'None of this is hard. It gets skipped because it is nobody’s job. An earlier agent had been run by hand from a laptop, and it stopped one day without anyone noticing. So the first rule for Nightshift was that everything is a scheduled job in Git, and a new job lands switched off until a reviewed change turns it on.'
       ] },
-      { id: 'result', title: 'The ticket-delivery pilot', paragraphs: [
-        'For the supervised delivery pilot, I started with penetration-test tickets on a Java service. A ticket gives the agent a specific finding to work on and gives the reviewer something concrete to check. Nightshift prepared the workspace, worked on the implementation and submitted the proposed change for verification.',
-        'The resulting draft passed Maven tests run independently of the agent, then branch and pull-request CI. An engineer reviewed the change before merge. This exercised the full route from a Jira ticket to a tested draft in Bitbucket.',
-        'Those checks cover the build and test suite. Reviewing whether the implementation actually resolves the security finding remains part of the engineer’s job.'
+      { id: 'approach', title: 'Mostly not a model', paragraphs: [
+        'Choosing the work, choosing versions, editing files, judging pipelines and moving tickets are ordinary Python with tests. A pipeline bump edits the pin lines and nothing else. A security fix changes only dependency versions: it prefers a framework patch release, pins a library only when no patch covers it, and removes its own pin once the framework catches up.',
+        'A fix pull request goes ready only when every pipeline on it has passed and its own scan no longer reports the versions it replaced. After a person merges it, the ticket follows the commit. It moves to Ready for QA when the QA environment is running an image that contains the merge commit, and to Done when production is. A ticket only moves when a run has seen the evidence for the move.',
+        'A model is used in three places. It writes code for a ticket that a trusted person has queued. It reviews pull requests through an identity that can only comment. And it reads the free-text replies people leave on fix pull requests, where its answer is reduced to a short list of allowed actions. Each has its own model key and budget on our gateway.'
       ] },
-      { id: 'approach', title: 'How a run works', paragraphs: [
-        'For a delivery run, the Python service selects an eligible tagged ticket, checks its scope and claims the work. It prepares an isolated workspace for the agent. Preparation, implementation, verification and publication are separate stages; repository credentials are kept out of the agent’s implementation stage.',
-        'The verifier reconstructs the proposed change from a clean checkout and runs the configured checks. Failed checks prevent publication. A passing run can open a draft pull request, with the run record available to the reviewer.'
+      { id: 'decisions', title: 'Sealing in the part that writes code', paragraphs: [
+        'When a model does write code, the run is four containers in sequence. The first holds the Jira and Bitbucket tokens and prepares the workspace. The second holds one scoped model key and nothing else, and that is where the model works. The third holds no credentials at all: it rebuilds the change from a clean checkout and runs the checks we have reviewed for that repository. Only the fourth can push, and it re-checks the scope and scans for secrets first.',
+        'The details mattered more than the diagram. A network policy attaches a few seconds after a pod starts, so each stage first proves it cannot reach cloud metadata or the cluster API, and refuses to run if it can. A repository can carry settings that point a coding tool at another host, so the runner ignores repository settings, and the image build proves that against a deliberately hostile repository. The stages that hold tokens never run Git inside the model’s workspace.',
+        'In the supervised pilot, the first model-written fix broke the service’s own tests. The verifier rebuilt it, refused it, and nothing was published. That was the design doing its job.'
       ] },
-      { id: 'decisions', title: 'Handling incomplete or changed work', paragraphs: [
-        'I didn’t want an agent guessing its way through an incomplete ticket. It can ask for clarification on Jira instead. Before writing back, Nightshift checks whether the ticket or branch has changed during the run; an engineer’s edit can change what needs doing.',
-        'Version updates use deterministic edits where the change is mechanical. Each workflow has its own access and budget, so adding a capability does not automatically give it the permissions of every other workflow.'
+      { id: 'result', title: 'What running it taught me', paragraphs: [
+        'Bitbucket once created a pull request as ready when I had asked for a draft. Nightshift now fetches every pull request it opens and corrects it. I stopped trusting the response to a create call.',
+        'One day, three small rule changes each exposed an interaction I had not thought through, and one of them made Nightshift rebuild the same pull request in a loop. The decision about a fix pull request’s next step is now a single pure function over plain facts, tested against every combination of those facts.',
+        'A scan once reported itself complete while listing none of its findings, so an incomplete scan can never prove a fix. And Nightshift’s own cost figures ran at more than double the gateway’s bill until it priced usage from the gateway’s rates and showed nothing where it did not know.',
+        'Every run publishes what it checked, what it wrote and what it is waiting on. Heimdall reads that record, so each ask on a Teams card has a page explaining who it is for and why.'
       ] },
-    ], next: 'clarity',
+      { id: 'limits', title: 'What it does not do', paragraphs: [
+        'Nothing merges without a person, and for now that is deliberate. Automatic dependency fixes cover Maven projects only. Flaws in our own code have no automatic fix, and a committed secret is only ever fixed by rotating it.',
+        'Ticket delivery, where a model writes the change, is still supervised and lightly used. Alert triage is planned and not built.',
+        'The harder problem now is not opening the pull request. It is getting the request in front of the person who can merge it, and making it easy to say yes or no. That is what I am working on next.'
+      ] },
+    ], next: 'heimdall',
   },
   clarity: {
     id: 'clarity', category: 'Applied AI', title: 'Clarity',
@@ -74,43 +82,58 @@ export const caseStories: Record<string, CaseStory> = {
   },
   heimdall: {
     id: 'heimdall', category: 'Developer tooling', title: 'Heimdall',
-    headline: 'See where a change has reached.',
-    intro: 'I built Heimdall so engineers could check whether their change had reached dev, QA, preprod or production. It connects Jira tickets, Bitbucket pull requests, ArgoCD deployments and test results across 25 services.',
+    headline: 'Where has my change got to, and is it done?',
+    intro: 'Heimdall answers one question for every ticket: which environments is this change running in right now, and is it done? I built it at Loweconex and I run it. It follows work across 30 services and four environments by reading the GitOps history, the service repositories, Jira, Bitbucket and cluster metrics.',
     role: 'Designed, built and run the service', context: 'Loweconex', status: 'Production',
-    stack: ['Python', 'Flask', 'TimescaleDB', 'ArgoCD', 'Prometheus', 'Thanos'],
-    takeaway: 'Engineers and release managers use the same view of tickets, deployments, running revisions and tests.',
+    stack: ['Python', 'Flask', 'PostgreSQL', 'TimescaleDB', 'Git', 'Kubernetes', 'Thanos'],
+    takeaway: 'One place to see what each environment is running, which tickets that build contains, what is waiting and whether a deploy actually worked. Nightshift reports into it too.',
     sections: [
       { id: 'problem', title: 'Checking a release across several tools', paragraphs: [
         'To check whether a change had reached QA, an engineer needed the ticket in Jira, the pull request in Bitbucket, the intended revision in GitOps and the running revision from the cluster. We often ended up pasting kubectl output into Teams to compare what we were seeing.',
-        'My first attempt was a Python service that exported DORA metrics to Prometheus. It produced the metrics, but the team did not use it. They needed to find a particular change, so I rebuilt the interface around that task.'
+        'My first attempt, in December 2025, was a Python service that exported DORA metrics to Prometheus. It produced the metrics, and the team did not use it. Nobody wanted a score. They wanted to find one change, so I rebuilt it around that question.'
       ] },
-      { id: 'approach', title: 'Following a ticket through the environments', paragraphs: [
-        'The collector pulls from the upstream sources every ten minutes and keeps the history in TimescaleDB. The UI reads a shared snapshot, so opening the dashboard doesn’t send a fresh round of requests to Jira, Bitbucket and ArgoCD.',
-        'You can follow a ticket to its pull request and check each stage of the release: merge, image update, running pods and test results. The dashboard also highlights stale work, blocked releases and differences between intended and running revisions.'
+      { id: 'approach', title: 'Facts from Git, everything else worked out', paragraphs: [
+        'Heimdall polls. Every seven and a half minutes in working hours it reads the GitOps repository’s history, a commits-only mirror of each service repository, Jira, Bitbucket and cluster metrics through Thanos. Pages read a prepared snapshot, so opening the dashboard never sends a request to any of those systems.',
+        'It stores each fact once: this image tag was set in this environment at this time, and this build is this commit. Everything else is derived. A ticket is in QA when the build QA is running contains its commits. A ticket is done by one rule, in one function.',
+        'Because the delivery record comes from Git alone, it can be rebuilt from nothing. Every night Heimdall does exactly that and compares the result with what it has stored.'
       ] },
-      { id: 'decisions', title: 'Checking which revision is running', paragraphs: [
-        'An ArgoCD application can appear healthy while old pods keep serving and the new revision is crashlooping. Heimdall also reads pod state through Prometheus and Thanos, so it can check whether the new revision is actually up.',
-        'Unavailable signals are shown as missing. The dashboard does not count missing pod or test evidence as a successful deployment.'
+      { id: 'decisions', title: 'What Git history actually looks like', paragraphs: [
+        'Most of the work went into the cases a simple version gets wrong. A squash merge lists the commits it folded in, followed by the pull request description, which often names related tickets that did not ship. Heimdall reads the first and never the second.',
+        'A rollback is a deploy to an ancestor of the build it replaced. When neither build contains the other it is a branch switch, and counting that as a rollback inflates the failure rate. A hotfix redone on main under a new ticket is one piece of work, not two.',
+        'After a history rewrite on one service, a single deploy appeared to bring 2,307 commits. Treating a commit with the same author, time and subject as a copy left the 54 that were new.',
+        'When I change one of these rules, each stored row remembers which version of the rules wrote it and is read again a few at a time. Nothing on a page goes blank while the new version rolls out.'
       ] },
-      { id: 'result', title: 'How the team uses it', paragraphs: [
-        'Standup now runs from Heimdall and takes less time. Engineers can check a deployment there instead of asking someone to confirm it in Teams.',
-        'Release managers use the same dashboard, so release discussions start from the same ticket, revision and test results. I continue to run the service.'
+      { id: 'evidence', title: 'Did it actually work?', paragraphs: [
+        'ArgoCD can report an application as healthy while the old pods keep serving and the new one is crash-looping. Heimdall checks pod state first, and a crash loop on the build GitOps asked for overrides the green status.',
+        'Missing evidence is shown as missing. A deploy that synced with no test result reads as synced, not healthy. The alert check never says “no alerts” for a period it has no data for. Where Heimdall cannot see a cluster, the page says so.',
+        'Most alert firings ended within one collection cycle, so reading what is firing now would have missed them. Heimdall reads the alert history instead, and uses the always-firing watchdog alert as each environment’s heartbeat.',
+        'It also has to be a good neighbour. It keeps to its own limit of 800 Bitbucket requests an hour, under the 1,000 Bitbucket allows, sorts requests into critical and optional, and defers a request rather than failing a page.'
       ] },
-    ], next: 'pipeline-platform',
+      { id: 'result', title: 'What it has grown into', paragraphs: [
+        'Around the ticket question there is now a page for each environment and each service, open pull requests sorted by what they need, releases with what is left in each, and a view of what one environment has that the next does not.',
+        'A model drafts release notes and a daily changelog of what reached production. Heimdall decides the scope and the dates and the model only writes the words. Any ticket it names that was not in scope is dropped.',
+        'The Security and Nightshift pages show what Nightshift did, what is waiting on a person and why. Heimdall owns what is true about the estate. Nightshift owns what is being done about it.',
+        'We use it in standup and in release discussions. Other engineers have added features, and QA asked for the export they now use. I still run it, with about 3,000 tests and three scheduled checks of its own data.'
+      ] },
+      { id: 'limits', title: 'What it cannot see', paragraphs: [
+        'Heimdall only knows what commit messages tell it. A ticket key that is not in a commit subject, a pull request title or a squash list is invisible to it, and a revert made by hand is not recognised.',
+        'It polls, so a page can be one interval behind. Post-deploy test evidence exists for dev and QA only, and Heimdall reports readiness without enforcing it: promotion is still a person’s decision.'
+      ] },
+    ], next: 'nightshift',
   },
   'pipeline-platform': {
     id: 'pipeline-platform', category: 'Software delivery', title: 'Delivery platform',
     headline: 'A shared path from commit to deployment.',
-    intro: 'I built the foundations of our shared Java and Node delivery pipelines and continued to own the platform as other engineers contributed. It now serves 25 services across four environments, handling roughly 400 deployments a month.',
+    intro: 'I built the foundations of our shared Java and Node delivery pipelines and continued to own the platform as other engineers contributed. It now serves 25 repositories across four environments, handling roughly 400 deployments a month.',
     role: 'Built the shared pipelines and own the integrations', context: 'Loweconex', status: 'Production',
     stack: ['Bitbucket Pipelines', 'ArgoCD', 'Kubernetes', 'Bash', 'Java', 'Node.js'],
-    takeaway: 'All 25 services use versioned shared pipelines, with post-deploy tests controlling promotion from dev to QA.',
+    takeaway: 'Twenty-five repositories build through versioned shared pipelines, with post-deploy tests controlling promotion from dev to QA.',
     sections: [
       { id: 'problem', title: 'Maintaining a pipeline in every repository', paragraphs: [
         'Each service had its own bitbucket-pipelines.yml, with hundreds of lines of copied shell and YAML. The copies drifted apart, and a shared improvement needed a separate pull request in every repository.'
       ] },
       { id: 'approach', title: 'Versioned Java and Node libraries', paragraphs: [
-        'I moved the common logic into java-shared-pipeline and node-shared-pipeline. Each service pins a library version and keeps its own settings in .ci/builds.yaml. The shared pipeline builds, tests, scans and publishes the image. It also writes a build.json containing the commit, image digest and tags used by Heimdall and the test dashboard.',
+        'I moved the common logic into java-shared-pipeline and node-shared-pipeline. Each service pins a library version and keeps its own settings in .ci/builds.yaml. The shared pipeline builds, tests, scans and publishes the image. It also writes a build.json containing the commit, image digest and tags, which the test dashboard reads.',
         'Veracode, SourceClear and Jira fix-version gates can be enabled per service. For dev deployments, Image Updater records the new image in GitOps and ArgoCD rolls it out. A Git revert restores the previous desired image.'
       ] },
       { id: 'decisions', title: 'Test what was deployed', paragraphs: [
@@ -118,8 +141,8 @@ export const caseStories: Record<string, CaseStory> = {
         'Promotion from dev to QA checks that the tested image is still running. Missing results, all-skipped suites and ambiguous failures stop promotion. Preprod and production remain human decisions.'
       ] },
       { id: 'result', title: 'Where it is now', paragraphs: [
-        'All 25 services build through the shared libraries. Pipeline fixes are released as a library version that services can adopt, reducing the amount of duplicated configuration to maintain.',
-        'Other engineers have added to the platform as the team has grown. It now also turns security findings into deduplicated Jira tickets and runs advisory automated code review alongside the build.'
+        'Twenty-five repositories build through the shared libraries. Pipeline fixes are released as a library version that services can adopt, reducing the amount of duplicated configuration to maintain.',
+        'Other engineers have added to the platform as the team has grown. Keeping every service on the current library version used to mean a pull request per repository that someone had to remember to open. Nightshift now opens them when a release is published.'
       ] },
     ], next: 'observability',
   },
@@ -155,7 +178,7 @@ export const caseStories: Record<string, CaseStory> = {
     intro: 'I took a colleague’s LiteLLM setup in dev and made it a shared gateway for our AI features and engineering tools. I deployed it on a dedicated platform cluster, migrated the consumers and added scoped access and usage tracking.',
     role: 'Deployed the gateway and integrated its consumers', context: 'Loweconex', status: 'Production',
     stack: ['LiteLLM', 'Kubernetes', 'AWS', 'Grafana', 'ArgoCD'],
-    takeaway: 'Clarity, Nightshift and automated PR review share model access, with separate identities and usage records.',
+    takeaway: 'Clarity and Nightshift share model access, each capability with its own key, limits and usage record.',
     sections: [
       { id: 'problem', title: 'Managing access across several AI features', paragraphs: [
         'Our early AI features kept provider keys in their own configuration. As more services and tools needed models, we needed a common way to manage access, select models and attribute usage.'
@@ -169,7 +192,7 @@ export const caseStories: Record<string, CaseStory> = {
         'The gateway enforces budgets and rate limits alongside each application’s own controls. Concurrent requests and delayed usage records can overshoot a budget threshold, so application limits remain necessary.'
       ] },
       { id: 'result', title: 'The services using it', paragraphs: [
-        'Clarity, Nightshift and automated pull-request review use the gateway. I also integrated the reviewer into the shared delivery pipeline. Its feedback is advisory; an unavailable reviewer does not block a build.',
+        'Clarity and Nightshift use the gateway. Each Nightshift capability that calls a model has its own key and budget, so one can be starved without touching the others. Changing the model behind an alias is a gateway change, not a release of every consumer.',
         'Our spend dashboard once made the gateway look more expensive than it was. The token counts were fine; the price variables referred to a different model. That is one of the less glamorous parts of running the gateway: checking that the cost figures match what we are actually calling.'
       ] },
     ], next: 'nightshift',

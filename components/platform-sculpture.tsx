@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 
 const layers = [
-  { id: "intelligence", label: "AI services", number: "03", title: "Queries and engineering agents.", description: "Clarity answers questions about customer data. Nightshift works on tickets, reviews and incidents. Both use our shared model gateway.", href: "/projects/clarity", cta: "Read about Clarity" },
+  { id: "intelligence", label: "AI services", number: "03", title: "Queries and engineering agents.", description: "Clarity answers questions about customer data. Nightshift keeps repositories current, opens security fixes and reviews pull requests. Both use our shared model gateway.", href: "/projects/clarity", cta: "Read about Clarity" },
   { id: "delivery", label: "Developer platform", number: "02", title: "Builds, deployments and tests.", description: "Shared pipelines deliver our services. Heimdall shows the revision and test results in each environment.", href: "/projects/heimdall", cta: "Read about Heimdall" },
   { id: "infrastructure", label: "Infrastructure", number: "01", title: "Running and monitoring the services.", description: "Kubernetes and GitOps manage the workloads. Connected metrics, logs and traces help us investigate them.", href: "/projects/observability", cta: "Read about observability" },
 ] as const;

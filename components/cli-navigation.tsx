@@ -23,7 +23,7 @@ USE THE TOOLS
   chaos              Watch this page recover from failure
 
 ABOUT THIS SESSION
-  whoami             Jack's background and availability
+  whoami             Jack's background
   neofetch           The actual build serving this page
   git status         Build provenance
   cv · contact       Get in touch
@@ -98,7 +98,7 @@ export function CliNavigation() {
       case "oncall": case "play": case "snake": handoff("devlinops:oncall"); break;
       case "sql": navigate("/lab#query"); break;
       case "chaos": case "chaos-monkey": handoff("devlinops:chaos"); break;
-      case "whoami": result = `Jack Devlin\nPlatform engineer · Northern Ireland\n\n${profile.msc.label}\n${profile.msc.result ?? ""} · ${profile.msc.status}\n\n${profile.availability.short}\nIrish + British citizenship\n${profile.lookingFor.locations}\n\njack@devlinops.com`; href = "/about"; break;
+      case "whoami": result = `Jack Devlin\nPlatform engineer · Northern Ireland\n\n${profile.msc.label}\n${profile.msc.result ?? ""} · ${profile.msc.status}\n\n${profile.availability.short}\n${profile.lookingFor.locations}\n\njack@devlinops.com`; href = "/about"; break;
       case "neofetch": case "git": result = `DEVLINOPS / BUILD RECORD\n\ncommit   ${BUILD.shortSha ?? "unavailable"}\nbranch   ${BUILD.branch ?? "unavailable"}\nbuilt    ${formatBuildDate(BUILD.time) ?? "unavailable"}\nsource   ${BUILD.repoUrl ?? "unavailable"}\nroute    ${window.location.pathname}\n\nThis identifies the build; it does not inspect a working checkout.`; break;
       case "cv": case "resume": window.open("/cv.pdf","_blank","noopener,noreferrer"); result = "Opened Jack's CV."; break;
       case "history": result = history.map((entry,index) => `${index+1}  ${entry.command}`).join("\n") || "No commands yet."; break;

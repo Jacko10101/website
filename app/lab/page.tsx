@@ -6,6 +6,7 @@ import { WorkConnections, QueryDrawer } from "@/components/work-connections";
 import { RequestWaterfall } from "@/components/request-waterfall";
 import { Whiteboard } from "@/components/whiteboard";
 import { PodName } from "@/components/pod-name";
+import { PlatformSculpture } from "@/components/platform-sculpture";
 import { ContactCTA } from "@/components/contact-cta";
 
 export const metadata: Metadata = {
@@ -21,14 +22,6 @@ export const metadata: Metadata = {
   },
 };
 
-/**
- * The page for anyone still here, led by the best thing on the site.
- *
- * This was /playground, then briefly /oncall, and before both a colophon.
- * The on-call simulator sat third on it, under a name no hiring manager
- * clicks, so almost nobody found it. Now the page opens on it. The career
- * query and the vitals follow; the build provenance stays a footnote.
- */
 export default function LabPage() {
   const buildDate = formatBuildDate(BUILD.time);
 
@@ -38,17 +31,13 @@ export default function LabPage() {
           element never wins — the cap has to live on a child. */}
       <div className="container">
         <div className="lab-content mx-auto max-w-6xl">
-          <header className="page-intro"><p className="overline">Experiments / The lab</p><h1>A little further<br /><em>under the hood.</em></h1></header>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            The diagram shows how the projects at Loweconex connect. Below it,
-            you can work through an incident simulation, explore the tools used
-            across projects, inspect this page’s requests or try the Kubernetes recovery demo.
-          </p>
-
-          <div className="mt-12"><Whiteboard /></div>
-
-          <nav className="lab-directory" aria-label="Lab instruments"><a href="#shift"><span>01</span>Take the pager ↘</a><a href="#query"><span>02</span>Follow the connections ↘</a><a href="#measure"><span>03</span>Watch the requests ↘</a><a href="#scheduler"><span>04</span>Break a little cluster ↘</a></nav>
-
+          <header className="page-intro"><p className="overline">The lab / Interactive experiments</p><h1>Learn by trying.</h1><p>Work through a production incident, explore the connections between projects, or watch a cluster recover. Pick something below; each experiment explains how to use it.</p></header>
+          <nav className="lab-directory" aria-label="Lab instruments">
+            <a href="#shift"><span>01 / Incident simulator</span><strong>Take the pager ↘</strong><small>Five incidents. Untimed practice or a timed shift.</small></a>
+            <a href="#query"><span>02 / Project explorer</span><strong>Follow the connections ↘</strong><small>Select a tool. Find the work behind it.</small></a>
+            <a href="#measure"><span>03 / Browser timings</span><strong>Watch the requests ↘</strong><small>Inspect the page you’re using right now.</small></a>
+            <a href="#scheduler"><span>04 / Recovery demo</span><strong>Break a little cluster ↘</strong><small>Take down a node. See which work fits.</small></a>
+          </nav>
           {/* 01 — the shift. */}
           <section id="shift" className="lab-station mt-20">
             <p className="eyebrow mb-4">01 · the shift</p>
@@ -79,6 +68,7 @@ export default function LabPage() {
               project data in the SQL workbench.
             </p>
             <WorkConnections />
+            <details className="lab-extra"><summary>How the production projects connect <span aria-hidden>+</span></summary><Whiteboard /></details>
             <QueryDrawer />
           </section>
 
@@ -104,6 +94,8 @@ export default function LabPage() {
             <p className="mb-8 max-w-2xl leading-relaxed text-muted-foreground">Every letter is a node, every dot a pod. Click a letter to take it down. The surviving nodes take the most important work first; anything that doesn’t fit waits for room. This is an illustration of the recovery question behind my MSc research.</p>
             <PodName />
           </section>
+
+          <details id="platform" className="lab-extra platform-archive"><summary>Explore the three platform layers <span aria-hidden>+</span></summary><p>An illustrated overview of infrastructure, delivery and AI services.</p><PlatformSculpture /></details>
 
           {/* The provenance, as a footnote. It is the one claim this page makes
               about itself, so it should be checkable and it should be small. */}

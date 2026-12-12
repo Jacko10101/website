@@ -1,12 +1,16 @@
 // Capture complete portfolio pages for design review using Chrome DevTools Protocol.
-// Run against a production server: node scripts/review-design.mjs [base-url]
+// Run against production, or pass --dev for the development server.
 // CHROME_PATH overrides browser discovery; screenshots go to the OS temp directory.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const base = process.argv[2] ?? "http://localhost:3111";
+const output = process.env.DESIGN_CAPTURE_DIR ?? join(tmpdir(), "portfolio-design-review");
+const prefix = process.env.DESIGN_CAPTURE_PREFIX ?? "after";
+const routeFilter = process.argv.find(arg => arg.startsWith("--route="))?.slice(8);
+mkdirSync(output, { recursive: true });
 function findChrome() {
   const candidates = [
     process.env.CHROME_PATH,
@@ -38,7 +42,7 @@ async function waitForPort(profile) {
 
 async function main() {
   const root = await fetch(base);
-  if (root.headers.get("content-security-policy")?.includes(" 'unsafe-eval'")) throw new Error("production CSP permits unsafe-eval");
+  if (!process.argv.includes("--dev") && root.headers.get("content-security-policy")?.includes(" 'unsafe-eval'")) throw new Error("production CSP permits unsafe-eval");
   for (const asset of ["/opengraph-image", "/about/opengraph-image", "/projects/opengraph-image", "/apple-icon", "/icon.svg", "/cv.pdf"]) {
     const response = await fetch(base + asset);
     if (!response.ok) throw new Error(`asset ${asset}: ${response.status}`);
@@ -88,7 +92,7 @@ async function main() {
     });
 
     for (const width of [390, 1440]) {
-      for (const route of ['/', '/projects', '/projects/nightshift', '/about', '/lab', '/projects/clarity']) {
+      for (const route of (routeFilter ? [routeFilter] : ['/', '/projects', '/projects/heimdall', '/projects/nightshift', '/about', '/contact', '/lab', '/projects/clarity', '/projects/pipeline-platform', '/projects/observability', '/projects/ai-gateway', '/projects/ml-scheduler', '/projects/smart-home'])) {
         const {targetId} = await send('Target.createTarget',{url:'about:blank'});
         const {sessionId} = await send('Target.attachToTarget',{targetId,flatten:true});
         await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<800},sessionId);
@@ -104,8 +108,10 @@ async function main() {
         const layout=await send('Page.getLayoutMetrics',{},sessionId);
         const data=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height:layout.cssContentSize.height,scale:1}},sessionId);
         const name=route==='/'?'home':route.slice(1).replaceAll('/','-');
-        const file=join(tmpdir(), `design-${name}-${width}.png`);
+        const file=join(output, `${prefix}-${name}-${width}.png`);
         writeFileSync(file,Buffer.from(data.data,'base64'));
+        const viewport=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},sessionId);
+        writeFileSync(join(output, `${prefix}-${name}-${width}-viewport.png`),Buffer.from(viewport.data,'base64'));
         console.log(file);
         await send('Target.closeTarget',{targetId});
       }

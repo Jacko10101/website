@@ -20,10 +20,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  */
 
 // Canvas can't read CSS variables; these mirror the folio tokens.
-const SILVER = [233, 238, 233]; // --color-foreground
-const ACCENT = [211, 233, 157]; // --color-primary
-const FAIL = [234, 165, 151]; // --color-error
-const LABEL = [168, 182, 187]; // --color-muted-foreground
+const SILVER = [226, 232, 240]; // --color-foreground
+const ACCENT = [94, 216, 195]; // --color-primary
+const FAIL = [242, 154, 143]; // --color-error
+const LABEL = [154, 167, 184]; // --color-muted-foreground
 // Importance runs from a quiet silver to the accent, in nine steps.
 const mix = (t: number) => SILVER.map((c, i) => Math.round(c + (ACCENT[i] - c) * t));
 const COLOURS: Record<string, number[]> = { silver: SILVER, accent: ACCENT, fail: FAIL };
@@ -418,7 +418,7 @@ export function PodName({ children }: { children?: ReactNode }) {
           <dl className="pod-figures">
             {figures.map(([label, value, cls]) => <div key={label}><dt>{label}</dt><dd className={cls}>{stats.total ? n(value) : "–"}</dd></div>)}
           </dl>
-          <p className="pod-fine">An illustration, not live data.<Link href="/projects/ml-scheduler">How the scheduler decides →</Link></p>
+          <p className="pod-fine">An illustration of my MSc research, not live data. <Link href="/projects/ml-scheduler">How the scheduler decides</Link></p>
         </div>
       </div>
       <div className="pod-keys" role="group" aria-label="Fail a node">
